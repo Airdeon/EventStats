@@ -40,7 +40,7 @@
             {% if volunteer.can_reset_password %}
             <a href="{% url 'checkin:volunteer_set_password' festival_slug=request.festival.slug membership_id=volunteer.membership.id %}" class="row-action">Nouveau mot de passe</a>
             {% endif %}
-            <form method="post" action="{% url 'checkin:volunteer_remove' festival_slug=request.festival.slug membership_id=volunteer.membership.id %}" style="display:inline">
+            <form method="post" action="{% url 'checkin:volunteer_remove' festival_slug=request.festival.slug membership_id=volunteer.membership.id %}" style="display:inline" onsubmit="return confirm('Retirer l’accès de {{ volunteer.membership.user.username|escapejs }} ? Son compte est conservé.')">
                 {% csrf_token %}
                 <button type="submit">Retirer l'accès</button>
             </form>

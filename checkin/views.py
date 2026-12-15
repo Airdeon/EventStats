@@ -18,8 +18,10 @@ from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationFo
 from checkin.models import Festival, Membership, MembershipRequest, Origin, Visit
 from checkin.permissions import can_reset_password, membership_required
 from checkin.selectors import (
+    count_pending_requests,
     generate_unique_festival_slug,
     get_active_edition,
+    get_next_edition,
     get_register_counters,
     normalize_for_search,
 )
@@ -66,6 +68,10 @@ def select_festival(request):
         membership = memberships.first()
         target_view = "checkin:stats" if membership.role == Membership.ROLE_ORGANISATEUR else "checkin:register"
         return redirect(target_view, festival_slug=membership.festival.slug)
+    for membership in memberships:
+        membership.pending_count = (
+            count_pending_requests(membership.festival) if membership.role == Membership.ROLE_ORGANISATEUR else 0
+        )
     return render(request, "checkin/select_festival.html", {"memberships": memberships})
 
 
@@ -97,10 +103,11 @@ def register(request, festival_slug):
     edition = get_active_edition(request.festival)
     origins = Origin.objects.all() if edition else Origin.objects.none()
     counters = get_register_counters(edition, request.user) if edition else None
+    next_edition = None if edition else get_next_edition(request.festival)
     return render(
         request,
         "checkin/register.html",
-        {"edition": edition, "origins": origins, "counters": counters},
+        {"edition": edition, "origins": origins, "counters": counters, "next_edition": next_edition},
     )
 
 
@@ -170,7 +177,11 @@ def stats(request, festival_slug):
     if edition is None:
         edition = editions.first()
 
-    context = {"editions": editions, "selected_edition": edition}
+    context = {
+        "editions": editions,
+        "selected_edition": edition,
+        "pending_requests_count": count_pending_requests(request.festival),
+    }
     if edition is not None:
         context["key_figures"] = get_key_figures(edition)
         ranking = get_ranking(edition)

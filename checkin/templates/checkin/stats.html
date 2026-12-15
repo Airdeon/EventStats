@@ -9,12 +9,15 @@
 
 <nav class="hub-links">
     <a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="hub-link">Éditions</a>
-    <a href="{% url 'checkin:volunteer_list' festival_slug=request.festival.slug %}" class="hub-link">Bénévoles</a>
+    <a href="{% url 'checkin:volunteer_list' festival_slug=request.festival.slug %}" class="hub-link">Bénévoles{% if pending_requests_count %} <span class="hub-badge">{{ pending_requests_count }}</span>{% endif %}</a>
     <a href="{% url 'checkin:register' festival_slug=request.festival.slug %}" class="hub-link">Enregistrement</a>
 </nav>
 
 {% if not editions %}
 <p class="no-active-edition">Aucune édition pour ce festival.</p>
+<div class="action-links empty-action">
+    <a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="action-button">Créer une édition</a>
+</div>
 {% else %}
 <form method="get" id="edition-selector-form" class="edition-selector">
     <label for="edition-selector">Édition :</label>

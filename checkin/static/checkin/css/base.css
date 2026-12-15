@@ -767,3 +767,60 @@ main > h1,
 .register-header {
     padding-top: 0.5rem;
 }
+
+/* --- Parcours organisateur --- */
+.hub-badge {
+    display: inline-block;
+    min-width: 1.4rem;
+    padding: 0.05rem 0.45rem;
+    margin-left: 0.25rem;
+    border-radius: 999px;
+    background: linear-gradient(160deg, var(--color-accent-start), var(--color-accent-end));
+    color: var(--color-accent-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.hub-badge--text {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--color-surface-border);
+    color: var(--color-text-muted);
+}
+
+.badge--en_cours {
+    background: var(--color-success-bg-end);
+    color: var(--color-success-text);
+}
+
+.badge--a_venir {
+    background: var(--color-accent-soft-start);
+    color: var(--color-accent-solid);
+}
+
+.row-sub {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.empty-action {
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.empty-hint {
+    text-align: center;
+    color: var(--color-text-muted);
+    margin: -2rem 1rem 1.5rem 1rem;
+}

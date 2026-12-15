@@ -11,7 +11,11 @@
 <ul class="simple-list">
     {% for edition in editions %}
     <li>
-        <span>{{ edition.nom }} ({{ edition.date_debut }} – {{ edition.date_fin }}){% if edition.est_active %} — en cours{% endif %}</span>
+        <span>
+            {{ edition.nom }}
+            <span class="row-sub">{{ edition.date_debut|date:"j M Y" }} – {{ edition.date_fin|date:"j M Y" }}</span>
+        </span>
+        <span class="badge badge--{{ edition.statut }}">{{ edition.statut_label }}</span>
     </li>
     {% endfor %}
 </ul>

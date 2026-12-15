@@ -34,3 +34,12 @@ def get_register_counters(edition, user):
         "today_total": todays_visits.count(),
         "my_total": todays_visits.filter(enregistre_par=user).count(),
     }
+
+
+def get_next_edition(festival):
+    """Prochaine édition qui n'a pas encore commencé, ou None."""
+    return festival.editions.filter(date_debut__gt=timezone.localdate()).order_by("date_debut").first()
+
+
+def count_pending_requests(festival):
+    return festival.membership_requests.count()

@@ -19,6 +19,16 @@
 
 {% if not edition %}
 <p class="no-active-edition">Aucune édition en cours actuellement.</p>
+{% if next_edition %}
+<p class="empty-hint">« {{ next_edition.nom }} » commence le {{ next_edition.date_debut|date:"j F Y" }}.</p>
+{% endif %}
+{% if request.membership.role == 'organisateur' %}
+<div class="action-links empty-action">
+    <a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="action-button">Gérer les éditions</a>
+</div>
+{% else %}
+<p class="empty-hint">Prévenez un organisateur du festival.</p>
+{% endif %}
 {% else %}
 <p id="counters" class="counters" aria-live="polite">
     Aujourd'hui <strong id="counter-today">{{ counters.today_total }}</strong>
