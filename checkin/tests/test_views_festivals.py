@@ -220,3 +220,39 @@ def test_festival_search_shows_back_link_to_select_festival(client, django_user_
 
     assert response.status_code == 200
     assert reverse("checkin:select_festival") + "?all=1" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_festival_search_ignores_accents_in_both_directions(client, django_user_model):
+    django_user_model.objects.create_user(username="alice", password="pass12345")
+    Festival.objects.create(nom="Rencontres de Tignécourt", slug="rencontres-tignecourt")
+    Festival.objects.create(nom="Festival Etoile", slug="festival-etoile")
+    client.login(username="alice", password="pass12345")
+
+    sans_accent = client.get(reverse("checkin:festival_search"), {"q": "tignecourt"}).content.decode()
+    avec_accent = client.get(reverse("checkin:festival_search"), {"q": "ÉTOILE"}).content.decode()
+
+    assert "Rencontres de Tignécourt" in sans_accent
+    assert "Festival Etoile" in avec_accent
+
+
+@pytest.mark.django_db
+def test_festival_search_shows_a_message_when_nothing_matches(client, django_user_model):
+    django_user_model.objects.create_user(username="alice", password="pass12345")
+    Festival.objects.create(nom="Festival A", slug="festival-a")
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:festival_search"), {"q": "inexistant"})
+
+    assert "Aucun festival ne correspond" in response.content.decode()
+    assert "inexistant" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_festival_search_without_query_shows_no_empty_message(client, django_user_model):
+    django_user_model.objects.create_user(username="alice", password="pass12345")
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:festival_search"))
+
+    assert "Aucun festival ne correspond" not in response.content.decode()

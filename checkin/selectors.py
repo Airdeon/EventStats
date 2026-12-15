@@ -1,3 +1,5 @@
+import unicodedata
+
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -17,3 +19,9 @@ def generate_unique_festival_slug(nom):
         counter += 1
         slug = f"{base_slug}-{counter}"
     return slug
+
+
+def normalize_for_search(text):
+    """Met un texte en minuscules et sans accents, pour comparer « Tignécourt » et « tignecourt »."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))

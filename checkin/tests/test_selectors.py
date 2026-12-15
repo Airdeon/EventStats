@@ -57,3 +57,11 @@ def test_generate_unique_festival_slug_increments_suffix_further():
     Festival.objects.create(nom="Festival A bis", slug="festival-a-2")
     slug = generate_unique_festival_slug("Festival A")
     assert slug == "festival-a-3"
+
+
+def test_normalize_for_search_ignores_accents_and_case():
+    from checkin.selectors import normalize_for_search
+
+    assert normalize_for_search("Tignécourt") == "tignecourt"
+    assert normalize_for_search("ÉTÉ à Saint-Étienne") == "ete a saint-etienne"
+    assert normalize_for_search("Œuvre") == normalize_for_search("œuvre")

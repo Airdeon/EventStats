@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm, VolunteerPasswordForm
 from checkin.models import Festival, Membership, MembershipRequest, Origin, Visit
 from checkin.permissions import can_reset_password, membership_required
-from checkin.selectors import generate_unique_festival_slug, get_active_edition
+from checkin.selectors import generate_unique_festival_slug, get_active_edition, normalize_for_search
 from checkin.stats import get_hourly_evolution, get_key_figures, get_ranking
 
 
@@ -291,10 +291,14 @@ def festival_search(request):
         pending_festival_ids = set(
             MembershipRequest.objects.filter(user=request.user).values_list("festival_id", flat=True)
         )
-        festivals = Festival.objects.filter(nom__icontains=query).exclude(id__in=member_festival_ids)
+        normalized_query = normalize_for_search(query)
+        # Le filtre se fait en Python : SQLite ne sait pas ignorer les accents, et le nombre
+        # de festivals reste faible.
+        festivals = Festival.objects.exclude(id__in=member_festival_ids)
         results = [
             {"festival": festival, "pending": festival.id in pending_festival_ids}
             for festival in festivals
+            if normalized_query in normalize_for_search(festival.nom)
         ]
 
     context = {"query": query, "results": results}
