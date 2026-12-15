@@ -39,6 +39,10 @@ Le compte superuser Django (`createsuperuser` + `/admin/`) reste utile pour l'ad
 
 L'écran affiche l'édition en cours, un compteur de la journée (« Aujourd'hui » : tous les bénévoles ; « Vous » : vos propres enregistrements) et une confirmation en bandeau fixe avec un bouton « Annuler » qui annule le dernier enregistrement (y compris un groupe entier). Les organisateurs y trouvent aussi un lien vers les statistiques.
 
+## Statistiques
+
+La page Statistiques (organisateurs) affiche le total de visiteurs, comparé à l'édition précédente du festival (celle qui a commencé avant et contient des visites), le classement des origines (10 premières, bouton « Voir tout » pour le reste), l'évolution par heure et la carte de France avec légende, infobulles et liste des origines « hors carte » (outre-mer, pays étrangers). Deux exports CSV sont proposés (classement, évolution horaire) : encodage UTF-8 avec BOM, séparateur `;`, directement lisibles dans Excel.
+
 ## Lancer l'application
 
 ```bash
