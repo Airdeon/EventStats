@@ -37,6 +37,11 @@ urlpatterns = [
         name="membership_request_reject",
     ),
     path(
+        "f/<slug:festival_slug>/benevoles/<int:membership_id>/mot-de-passe/",
+        views.volunteer_set_password,
+        name="volunteer_set_password",
+    ),
+    path(
         "f/<slug:festival_slug>/benevoles/<int:membership_id>/retirer/",
         views.volunteer_remove,
         name="volunteer_remove",

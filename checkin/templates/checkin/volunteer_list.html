@@ -8,6 +8,7 @@
 <h1>{{ request.festival.nom }} — Bénévoles</h1>
 
 <h2 class="panel-title">Demandes en attente</h2>
+{% if pending_requests %}
 <ul class="simple-list">
     {% for membership_request in pending_requests %}
     <li>
@@ -25,19 +26,31 @@
     </li>
     {% endfor %}
 </ul>
+{% else %}
+<p class="empty-state">Aucune demande en attente.</p>
+{% endif %}
 
 <h2 class="panel-title">Bénévoles</h2>
+{% if volunteers %}
 <ul class="simple-list">
-    {% for membership in memberships %}
+    {% for volunteer in volunteers %}
     <li>
-        <span>{{ membership.user.username }}</span>
-        <form method="post" action="{% url 'checkin:volunteer_remove' festival_slug=request.festival.slug membership_id=membership.id %}" style="display:inline">
-            {% csrf_token %}
-            <button type="submit">Retirer l'accès</button>
-        </form>
+        <span>{{ volunteer.membership.user.username }}</span>
+        <span class="row-actions">
+            {% if volunteer.can_reset_password %}
+            <a href="{% url 'checkin:volunteer_set_password' festival_slug=request.festival.slug membership_id=volunteer.membership.id %}" class="row-action">Nouveau mot de passe</a>
+            {% endif %}
+            <form method="post" action="{% url 'checkin:volunteer_remove' festival_slug=request.festival.slug membership_id=volunteer.membership.id %}" style="display:inline">
+                {% csrf_token %}
+                <button type="submit">Retirer l'accès</button>
+            </form>
+        </span>
     </li>
     {% endfor %}
 </ul>
+{% else %}
+<p class="empty-state">Aucun bénévole pour le moment.</p>
+{% endif %}
 
 <div class="form-section">
     <h2 class="panel-title">Créer un compte bénévole</h2>

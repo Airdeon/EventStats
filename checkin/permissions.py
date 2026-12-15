@@ -22,3 +22,15 @@ def membership_required(roles=None):
             return view_func(request, festival_slug, *args, **kwargs)
         return wrapped_view
     return decorator
+
+
+def can_reset_password(membership):
+    """Un organisateur ne peut réinitialiser que les comptes qui n'appartiennent qu'à son festival.
+
+    Sans cette limite, il pourrait prendre le contrôle d'un compte possédant d'autres festivals
+    (ou d'un compte d'administration).
+    """
+    user = membership.user
+    if user.is_staff or user.is_superuser:
+        return False
+    return user.memberships.count() == 1

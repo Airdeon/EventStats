@@ -14,9 +14,9 @@ from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
-from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm
+from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm, VolunteerPasswordForm
 from checkin.models import Festival, Membership, MembershipRequest, Origin, Visit
-from checkin.permissions import membership_required
+from checkin.permissions import can_reset_password, membership_required
 from checkin.selectors import generate_unique_festival_slug, get_active_edition
 from checkin.stats import get_hourly_evolution, get_key_figures, get_ranking
 
@@ -224,10 +224,49 @@ def volunteer_list(request, festival_slug):
     else:
         form = VolunteerCreationForm()
 
+    volunteers = [
+        {"membership": membership, "can_reset_password": can_reset_password(membership)}
+        for membership in memberships
+    ]
+
     return render(
         request,
         "checkin/volunteer_list.html",
-        {"memberships": memberships, "pending_requests": pending_requests, "form": form},
+        {"volunteers": volunteers, "pending_requests": pending_requests, "form": form},
+    )
+
+
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def volunteer_set_password(request, festival_slug, membership_id):
+    membership = get_object_or_404(
+        Membership.objects.select_related("user"),
+        id=membership_id,
+        festival=request.festival,
+        role=Membership.ROLE_BENEVOLE,
+    )
+    volunteer_list_url = reverse("checkin:volunteer_list", kwargs={"festival_slug": festival_slug})
+
+    if not can_reset_password(membership):
+        messages.error(
+            request,
+            "Ce compte appartient aussi à d'autres festivals : seul son propriétaire peut changer son mot de passe.",
+        )
+        return redirect(volunteer_list_url)
+
+    if request.method == "POST":
+        form = VolunteerPasswordForm(request.POST, user=membership.user)
+        if form.is_valid():
+            membership.user.set_password(form.cleaned_data["password"])
+            membership.user.save()
+            messages.success(request, f"Mot de passe de {membership.user.username} modifié.")
+            return redirect(volunteer_list_url)
+    else:
+        form = VolunteerPasswordForm(user=membership.user)
+
+    return render(
+        request,
+        "checkin/volunteer_password.html",
+        {"form": form, "volunteer": membership.user},
     )
 
 
