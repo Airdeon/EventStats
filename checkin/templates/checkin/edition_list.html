@@ -7,6 +7,7 @@
 <div class="page-content">
 <h1>{{ request.festival.nom }} — Éditions</h1>
 
+{% if editions %}
 <ul class="simple-list">
     {% for edition in editions %}
     <li>
@@ -14,6 +15,9 @@
     </li>
     {% endfor %}
 </ul>
+{% else %}
+<p class="empty-state">Aucune édition pour le moment.</p>
+{% endif %}
 
 <div class="form-section">
     <h2 class="panel-title">Créer une nouvelle édition</h2>

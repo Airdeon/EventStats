@@ -255,5 +255,13 @@
         submitVisit("AUTRE", value, 1);
     });
 
+    // Le bouton « OK » / « Entrée » du clavier mobile doit valider comme le bouton Valider.
+    autreInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            autreSubmit.click();
+        }
+    });
+
     renderGroups();
 })();

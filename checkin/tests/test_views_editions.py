@@ -77,3 +77,45 @@ def test_edition_list_shows_back_link_to_stats(client, django_user_model):
 
     assert response.status_code == 200
     assert reverse("checkin:stats", kwargs={"festival_slug": festival.slug}) in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_edition_list_shows_french_labels_and_empty_message(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:edition_list", kwargs={"festival_slug": festival.slug}))
+
+    content = response.content.decode()
+    assert "Date de début" in content
+    assert "Date de fin" in content
+    assert "Aucune édition pour le moment." in content
+
+
+@pytest.mark.django_db
+def test_volunteer_list_shows_french_labels_and_empty_messages(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:volunteer_list", kwargs={"festival_slug": festival.slug}))
+
+    content = response.content.decode()
+    assert "Nom d&#x27;utilisateur" in content or "Nom d'utilisateur" in content
+    assert "Mot de passe" in content
+    assert "Aucun bénévole pour le moment." in content
+    assert "Aucune demande en attente." in content
+    assert "Username" not in content and "Password" not in content
+
+
+@pytest.mark.django_db
+def test_theme_toggle_has_accented_accessible_label(client, django_user_model):
+    django_user_model.objects.create_user(username="alice", password="pass12345")
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:festival_create"))
+
+    assert 'aria-label="Changer de thème"' in response.content.decode()
