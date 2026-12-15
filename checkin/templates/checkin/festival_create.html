@@ -1,11 +1,11 @@
 {% extends "checkin/base.html" %}
-{% block title %}Créer un festival — Festival Count{% endblock %}
+{% block title %}Créer un événement — EventStats{% endblock %}
 {% block back_link %}
-<a href="{% url 'checkin:select_festival' %}?all=1" class="nav-back">← Mes festivals</a>
+<a href="{% url 'checkin:select_festival' %}?all=1" class="nav-back">← Événements</a>
 {% endblock %}
 {% block content %}
 <div class="page-card">
-    <h1>Créer un festival</h1>
+    <h1>Créer un événement</h1>
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}

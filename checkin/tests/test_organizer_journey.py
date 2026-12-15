@@ -197,4 +197,4 @@ def test_join_button_is_secondary_on_festival_list(client, django_user_model):
     # Un seul festival : on force la liste.
     content = client.get(reverse("checkin:select_festival") + "?all=1").content.decode()
 
-    assert 'class="action-button action-button--secondary">Rejoindre un festival' in content
+    assert 'class="action-button action-button--secondary">Rejoindre un événement' in content

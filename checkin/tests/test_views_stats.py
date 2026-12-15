@@ -99,7 +99,7 @@ def test_stats_shows_hub_links_to_editions_volunteers_and_register_even_without_
 
     assert response.status_code == 200
     content = response.content.decode()
-    assert "Aucune édition pour ce festival." in content
+    assert "Aucune édition pour cet événement." in content
     assert reverse("checkin:edition_list", kwargs={"festival_slug": festival.slug}) in content
     assert reverse("checkin:volunteer_list", kwargs={"festival_slug": festival.slug}) in content
     assert reverse("checkin:register", kwargs={"festival_slug": festival.slug}) in content

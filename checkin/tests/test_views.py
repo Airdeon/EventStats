@@ -35,7 +35,7 @@ def test_select_festival_shows_message_when_no_memberships(client, django_user_m
 
     response = client.get(reverse("checkin:select_festival"))
 
-    assert "aucun festival" in response.content.decode()
+    assert "aucun événement" in response.content.decode()
 
 
 @pytest.mark.django_db

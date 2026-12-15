@@ -1,8 +1,8 @@
 {% extends "checkin/base.html" %}
-{% block title %}Mes festivals — Festival Count{% endblock %}
+{% block title %}Mes événements — EventStats{% endblock %}
 {% block content %}
 <div class="page-content">
-<h1>Mes festivals</h1>
+<h1>Mes événements</h1>
 {% if memberships %}
 <ul class="simple-list">
     {% for membership in memberships %}
@@ -17,12 +17,12 @@
     {% endfor %}
 </ul>
 {% else %}
-<p>Vous n'avez accès à aucun festival pour le moment.</p>
+<p>Vous n'avez accès à aucun événement pour le moment.</p>
 {% endif %}
 
 <div class="action-links">
-    <a href="{% url 'checkin:festival_create' %}" class="action-button">Créer un festival</a>
-    <a href="{% url 'checkin:festival_search' %}" class="action-button action-button--secondary">Rejoindre un festival</a>
+    <a href="{% url 'checkin:festival_create' %}" class="action-button">Créer un événement</a>
+    <a href="{% url 'checkin:festival_search' %}" class="action-button action-button--secondary">Rejoindre un événement</a>
 </div>
 
 <p class="account-link"><a href="{% url 'checkin:password_change' %}">Changer mon mot de passe</a></p>
