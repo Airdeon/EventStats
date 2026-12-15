@@ -697,3 +697,16 @@ main > h1,
     font-size: 0.85rem;
     text-decoration: none;
 }
+
+@media (max-width: 540px) {
+    .page-card {
+        margin-left: 0.75rem;
+        margin-right: 0.75rem;
+    }
+}
+
+.simple-list button,
+.form-section button,
+.page-card button {
+    font-family: inherit;
+}

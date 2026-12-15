@@ -26,6 +26,13 @@ python manage.py createsuperuser
 
 Le compte superuser Django (`createsuperuser` + `/admin/`) reste utile pour l'administration technique (suppression de données, etc.) mais n'est plus nécessaire pour créer le premier festival.
 
+## Comptes et mots de passe
+
+- La page d'accueil (`/`) présente l'application ; un utilisateur déjà connecté est redirigé vers « Mes festivals ».
+- Les mots de passe suivent les règles Django (8 caractères minimum, ni trop courant, ni entièrement numérique, ni trop proche du nom d'utilisateur).
+- Chaque utilisateur peut changer son mot de passe depuis « Mes festivals » → « Changer mon mot de passe ».
+- Un organisateur peut définir un nouveau mot de passe pour un bénévole depuis la page « Bénévoles » (bouton « Nouveau mot de passe »), uniquement si ce compte n'appartient qu'à son festival : un compte qui possède d'autres festivals ne peut être modifié que par son propriétaire.
+
 ## Lancer l'application
 
 ```bash
