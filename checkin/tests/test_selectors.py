@@ -65,3 +65,53 @@ def test_normalize_for_search_ignores_accents_and_case():
     assert normalize_for_search("Tignécourt") == "tignecourt"
     assert normalize_for_search("ÉTÉ à Saint-Étienne") == "ete a saint-etienne"
     assert normalize_for_search("Œuvre") == normalize_for_search("œuvre")
+
+
+def _make_visit(edition, user, origin_code="75", days_ago=0):
+    import datetime as dt
+
+    from django.utils import timezone
+
+    from checkin.models import Origin, Visit
+
+    visit = Visit.objects.create(edition=edition, origin=Origin.objects.get(code=origin_code), enregistre_par=user)
+    if days_ago:
+        Visit.objects.filter(pk=visit.pk).update(horodatage=timezone.now() - dt.timedelta(days=days_ago))
+    return visit
+
+
+@pytest.mark.django_db
+def test_get_register_counters_counts_only_today_for_the_given_edition(django_user_model):
+    from django.utils import timezone
+
+    from checkin.selectors import get_register_counters
+
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    today = timezone.localdate()
+    edition = Edition.objects.create(festival=festival, nom="2026", date_debut=today, date_fin=today)
+    other_edition = Edition.objects.create(festival=festival, nom="2025", date_debut=today, date_fin=today)
+    alice = django_user_model.objects.create_user(username="alice", password="pass12345")
+    bob = django_user_model.objects.create_user(username="bob", password="pass12345")
+
+    _make_visit(edition, alice)
+    _make_visit(edition, alice)
+    _make_visit(edition, bob)
+    _make_visit(edition, alice, days_ago=1)  # hier : ignoré
+    _make_visit(other_edition, alice)  # autre édition : ignorée
+
+    assert get_register_counters(edition, alice) == {"today_total": 3, "my_total": 2}
+    assert get_register_counters(edition, bob) == {"today_total": 3, "my_total": 1}
+
+
+@pytest.mark.django_db
+def test_get_register_counters_returns_zeros_without_visits(django_user_model):
+    from django.utils import timezone
+
+    from checkin.selectors import get_register_counters
+
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    today = timezone.localdate()
+    edition = Edition.objects.create(festival=festival, nom="2026", date_debut=today, date_fin=today)
+    alice = django_user_model.objects.create_user(username="alice", password="pass12345")
+
+    assert get_register_counters(edition, alice) == {"today_total": 0, "my_total": 0}
