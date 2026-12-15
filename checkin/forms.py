@@ -1,9 +1,20 @@
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 from checkin.models import Edition
+
+
+class SignupForm(UserCreationForm):
+    """Inscription avec une aide courte à la place des textes détaillés de Django."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].help_text = "Lettres, chiffres et @ . + - _ uniquement."
+        self.fields["password1"].help_text = "8 caractères minimum, pas uniquement des chiffres."
+        self.fields["password2"].help_text = "Saisissez le même mot de passe pour confirmation."
 
 
 class EditionForm(forms.ModelForm):

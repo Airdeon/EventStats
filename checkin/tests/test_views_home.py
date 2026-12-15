@@ -38,3 +38,22 @@ def test_login_page_links_back_to_home(client):
     content = client.get(reverse("checkin:login")).content.decode()
 
     assert f'href="{reverse("checkin:home")}"' in content
+
+
+@pytest.mark.django_db
+def test_signup_page_has_short_help_texts(client):
+    response = client.get(reverse("checkin:signup"))
+    html = response.content.decode()
+    assert "150 caractères maximum" not in html
+    assert "Votre mot de passe ne peut pas" not in html
+    assert "8 caractères minimum" in html
+
+
+@pytest.mark.django_db
+def test_signup_rejects_weak_password_with_french_message(client):
+    response = client.post(
+        reverse("checkin:signup"),
+        {"username": "nouveau", "password1": "b", "password2": "b"},
+    )
+    assert response.status_code == 200
+    assert "trop court" in response.content.decode()

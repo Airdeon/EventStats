@@ -6,7 +6,6 @@ from django.contrib.auth import login
 from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import Count
@@ -17,7 +16,13 @@ from django.utils.http import urlencode
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm, VolunteerPasswordForm
+from checkin.forms import (
+    EditionForm,
+    FestivalCreationForm,
+    SignupForm,
+    VolunteerCreationForm,
+    VolunteerPasswordForm,
+)
 from checkin.models import Edition, Festival, Membership, MembershipRequest, Origin, Visit
 from checkin.permissions import can_reset_password, membership_required
 from checkin.selectors import (
@@ -49,13 +54,13 @@ def signup(request):
         return redirect("checkin:select_festival")
 
     if request.method == "POST":
-        form = UserCreationForm(request.POST)
+        form = SignupForm(request.POST)
         if form.is_valid():
             user = form.save()
             login(request, user)
             return redirect("checkin:select_festival")
     else:
-        form = UserCreationForm()
+        form = SignupForm()
 
     return render(request, "checkin/signup.html", {"form": form})
 
