@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
+from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,7 +16,7 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
 from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm, VolunteerPasswordForm
-from checkin.models import Festival, Membership, MembershipRequest, Origin, Visit
+from checkin.models import Edition, Festival, Membership, MembershipRequest, Origin, Visit
 from checkin.permissions import can_reset_password, membership_required
 from checkin.selectors import (
     count_pending_requests,
@@ -211,7 +212,7 @@ def stats_data(request, festival_slug):
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])
 def edition_list(request, festival_slug):
-    editions = request.festival.editions.all()
+    editions = request.festival.editions.annotate(visit_count=Count("visits"))
 
     if request.method == "POST":
         form = EditionForm(request.POST)
@@ -225,6 +226,44 @@ def edition_list(request, festival_slug):
         form = EditionForm()
 
     return render(request, "checkin/edition_list.html", {"editions": editions, "form": form})
+
+
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def edition_update(request, festival_slug, edition_id):
+    edition = get_object_or_404(Edition, id=edition_id, festival=request.festival)
+
+    if request.method == "POST":
+        form = EditionForm(request.POST, instance=edition)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Édition modifiée.")
+            return redirect("checkin:edition_list", festival_slug=festival_slug)
+    else:
+        form = EditionForm(instance=edition)
+
+    return render(request, "checkin/edition_form.html", {"form": form, "edition": edition})
+
+
+@require_POST
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def edition_delete(request, festival_slug, edition_id):
+    edition = get_object_or_404(Edition, id=edition_id, festival=request.festival)
+
+    # Supprimer une édition supprimerait en cascade toutes ses visites : on refuse dès qu'il y en a une.
+    with transaction.atomic():
+        visit_count = edition.visits.count()
+        if visit_count == 0:
+            edition.delete()
+
+    if visit_count:
+        messages.error(
+            request,
+            f"Cette édition contient {visit_count} visite{'s' if visit_count > 1 else ''} : "
+            "elle ne peut pas être supprimée.",
+        )
+    else:
+        messages.success(request, "Édition supprimée.")
+    return redirect("checkin:edition_list", festival_slug=festival_slug)
 
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])

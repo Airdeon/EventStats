@@ -15,7 +15,16 @@
             {{ edition.nom }}
             <span class="row-sub">{{ edition.date_debut|date:"j M Y" }} – {{ edition.date_fin|date:"j M Y" }}</span>
         </span>
-        <span class="badge badge--{{ edition.statut }}">{{ edition.statut_label }}</span>
+        <span class="row-actions">
+            <span class="badge badge--{{ edition.statut }}">{{ edition.statut_label }}</span>
+            <a href="{% url 'checkin:edition_update' festival_slug=request.festival.slug edition_id=edition.id %}" class="row-action">Modifier</a>
+            {% if edition.visit_count == 0 %}
+            <form method="post" action="{% url 'checkin:edition_delete' festival_slug=request.festival.slug edition_id=edition.id %}" style="display:inline" onsubmit="return confirm('Supprimer l’édition {{ edition.nom|escapejs }} ? Elle ne contient aucune visite.')">
+                {% csrf_token %}
+                <button type="submit">Supprimer</button>
+            </form>
+            {% endif %}
+        </span>
     </li>
     {% endfor %}
 </ul>
