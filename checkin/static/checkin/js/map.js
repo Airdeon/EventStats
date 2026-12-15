@@ -44,10 +44,84 @@
         );
     }
 
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    function setTooltip(path, text) {
+        path.querySelectorAll("title").forEach(function (existing) {
+            existing.remove();
+        });
+        const title = document.createElementNS(SVG_NS, "title");
+        title.textContent = text;
+        path.appendChild(title);
+    }
+
+    function renderLegend(maxCount) {
+        const legendEl = document.getElementById("map-legend");
+        if (!legendEl) {
+            return;
+        }
+        legendEl.textContent = "";
+        if (maxCount === 0) {
+            return;
+        }
+
+        const empty = document.createElement("span");
+        empty.className = "map-legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = "map-legend-swatch";
+        swatch.style.background = cssVar("--color-map-empty", "#e2e8f0");
+        empty.appendChild(swatch);
+        empty.appendChild(document.createTextNode("Aucune visite"));
+
+        const scale = document.createElement("span");
+        scale.className = "map-legend-item";
+        const low = document.createElement("span");
+        low.textContent = "1";
+        const bar = document.createElement("span");
+        bar.className = "map-legend-bar";
+        bar.style.background =
+            "linear-gradient(90deg, " + cssVar("--color-map-low", "#93c5fd") + ", " + cssVar("--color-map-high", "#1d4ed8") + ")";
+        const high = document.createElement("span");
+        high.textContent = String(maxCount) + (maxCount > 1 ? " visiteurs" : " visiteur");
+        scale.appendChild(low);
+        scale.appendChild(bar);
+        scale.appendChild(high);
+
+        legendEl.appendChild(empty);
+        legendEl.appendChild(scale);
+    }
+
+    function renderOffMap(rows) {
+        const extraEl = document.getElementById("map-extra");
+        if (!extraEl) {
+            return;
+        }
+        extraEl.textContent = "";
+        if (rows.length === 0) {
+            extraEl.hidden = true;
+            return;
+        }
+        extraEl.hidden = false;
+        const label = document.createElement("strong");
+        label.textContent = "Hors carte : ";
+        extraEl.appendChild(label);
+        extraEl.appendChild(
+            document.createTextNode(
+                rows
+                    .map(function (row) {
+                        return row.origin__code + " — " + row.origin__nom + " (" + row.nombre + ")";
+                    })
+                    .join(" · ")
+            )
+        );
+    }
+
     function applyColors(svg, ranking) {
         const counts = {};
+        const names = {};
         ranking.forEach(function (row) {
             counts[row.origin__code] = row.nombre;
+            names[row.origin__code] = row.origin__nom;
         });
         const maxCount = Math.max(0, ...Object.values(counts));
 
@@ -55,24 +129,23 @@
             path.setAttribute("fill", cssVar("--color-map-empty", "#e2e8f0"));
             path.setAttribute("stroke", cssVar("--color-surface-border", "#9ca3af"));
             path.setAttribute("stroke-width", "0.5");
+            setTooltip(path, (path.getAttribute("aria-label") || path.id) + " : aucune visite");
         });
 
-        const unmatched = [];
-        Object.keys(counts).forEach(function (code) {
-            const path = findDepartmentPath(svg, code);
+        // Les DOM-TOM, les pays étrangers et « Autre pays » n'ont pas de tracé : on les liste sous la carte.
+        const offMap = [];
+        ranking.forEach(function (row) {
+            const path = findDepartmentPath(svg, row.origin__code);
             if (!path) {
-                unmatched.push(code);
+                offMap.push(row);
                 return;
             }
-            path.setAttribute("fill", colorForCount(counts[code], maxCount));
+            path.setAttribute("fill", colorForCount(row.nombre, maxCount));
+            setTooltip(path, row.origin__code + " — " + names[row.origin__code] + " : " + row.nombre);
         });
 
-        if (unmatched.length > 0) {
-            console.warn(
-                "Carte : aucun trace trouve pour les codes suivants, verifier le fichier SVG et findDepartmentPath() :",
-                unmatched
-            );
-        }
+        renderLegend(maxCount);
+        renderOffMap(offMap);
     }
 
     let svgRoot = null;

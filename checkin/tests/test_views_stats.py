@@ -155,8 +155,7 @@ def test_stats_shows_comparison_with_previous_edition(client, django_user_model)
 
     assert "vs Édition 2025 (10)" in content
     assert "+50" in content
-    assert 'data-previous-total="10"' in content
-    assert 'data-previous-nom="Édition 2025"' in content
+    assert 'id="kpi-compare"' in content
 
 
 @pytest.mark.django_db
@@ -169,4 +168,34 @@ def test_stats_shows_no_comparison_without_previous_edition(client, django_user_
     content = client.get(reverse("checkin:stats", kwargs={"festival_slug": festival.slug})).content.decode()
 
     assert "kpi-compare" not in content
-    assert "data-previous-total" not in content
+
+
+def _edition_with_n_origins(festival, user, n):
+    today = datetime.date.today()
+    edition = Edition.objects.create(festival=festival, nom="Édition 2026", date_debut=today, date_fin=today)
+    for origin in Origin.objects.filter(type=Origin.TYPE_DEPARTEMENT)[:n]:
+        Visit.objects.create(edition=edition, origin=origin, enregistre_par=user)
+    return edition
+
+
+@pytest.mark.django_db
+def test_stats_ranking_folds_rows_beyond_the_top_ten(client, django_user_model):
+    festival, user = _organisateur_festival(client, django_user_model)
+    _edition_with_n_origins(festival, user, 12)
+
+    content = client.get(reverse("checkin:stats", kwargs={"festival_slug": festival.slug})).content.decode()
+
+    assert content.count("bar-row--extra") == 2
+    assert 'id="ranking-toggle"' in content
+    assert "Voir tout (12)" in content
+
+
+@pytest.mark.django_db
+def test_stats_ranking_has_no_toggle_with_ten_origins_or_fewer(client, django_user_model):
+    festival, user = _organisateur_festival(client, django_user_model)
+    _edition_with_n_origins(festival, user, 10)
+
+    content = client.get(reverse("checkin:stats", kwargs={"festival_slug": festival.slug})).content.decode()
+
+    assert "bar-row--extra" not in content
+    assert "ranking-toggle" not in content
