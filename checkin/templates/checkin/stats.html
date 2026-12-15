@@ -9,12 +9,15 @@
 
 <nav class="hub-links">
     <a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="hub-link">Éditions</a>
-    <a href="{% url 'checkin:volunteer_list' festival_slug=request.festival.slug %}" class="hub-link">Bénévoles</a>
+    <a href="{% url 'checkin:volunteer_list' festival_slug=request.festival.slug %}" class="hub-link">Bénévoles{% if pending_requests_count %} <span class="hub-badge">{{ pending_requests_count }}</span>{% endif %}</a>
     <a href="{% url 'checkin:register' festival_slug=request.festival.slug %}" class="hub-link">Enregistrement</a>
 </nav>
 
 {% if not editions %}
 <p class="no-active-edition">Aucune édition pour ce festival.</p>
+<div class="action-links empty-action">
+    <a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="action-button">Créer une édition</a>
+</div>
 {% else %}
 <form method="get" id="edition-selector-form" class="edition-selector">
     <label for="edition-selector">Édition :</label>
@@ -37,6 +40,12 @@
     <div class="kpi-card">
         <div class="kpi-value" id="total-visiteurs">{{ key_figures.total_visiteurs }}</div>
         <div class="kpi-label">Visiteurs</div>
+        {% if comparison %}
+        <div class="kpi-compare" id="kpi-compare">
+            {% if comparison.difference > 0 %}▲ +{{ comparison.pourcentage }} %{% elif comparison.difference < 0 %}▼ {{ comparison.pourcentage }} %{% else %}={% endif %}
+            vs {{ comparison.previous_nom }} ({{ comparison.previous_total }})
+        </div>
+        {% endif %}
     </div>
     <div class="kpi-card">
         <div class="kpi-value" id="total-departements">{{ key_figures.nombre_departements }}</div>
@@ -48,25 +57,35 @@
     </div>
 </section>
 
-<div class="panel">
+<p class="export-links">
+    <a href="{% url 'checkin:stats_export' festival_slug=request.festival.slug %}?edition={{ selected_edition.id }}&jeu=origines">Exporter le classement (CSV)</a>
+    <a href="{% url 'checkin:stats_export' festival_slug=request.festival.slug %}?edition={{ selected_edition.id }}&jeu=heures">Exporter l'évolution (CSV)</a>
+</p>
+
+<div class="panel" id="ranking-panel">
     <h2 class="panel-title">Classement</h2>
     {% for row in ranking %}
-    <div class="bar-row">
+    <div class="bar-row{% if forloop.counter > 10 %} bar-row--extra{% endif %}">
         <span class="bar-label">{{ row.origin__code }} — {{ row.origin__nom }}</span>
         <div class="bar-track"><div class="bar-fill" style="width: {{ row.pourcentage }}%"></div></div>
         <span class="bar-count">{{ row.nombre }}</span>
     </div>
     {% endfor %}
+    {% if ranking|length > 10 %}
+    <button type="button" id="ranking-toggle" class="toggle-button" data-total="{{ ranking|length }}" aria-expanded="false">Voir tout ({{ ranking|length }})</button>
+    {% endif %}
 </div>
 
 <div class="panel">
-    <h2 class="panel-title">Évolution</h2>
-    <canvas id="evolution-chart" height="220"></canvas>
+    <h2 class="panel-title">Évolution (visiteurs par heure)</h2>
+    <div class="chart-box"><canvas id="evolution-chart"></canvas></div>
 </div>
 
 <div class="panel">
     <h2 class="panel-title">Carte de France</h2>
     <div id="map-container" data-svg-url="{% static 'checkin/svg/france-departements.svg' %}"></div>
+    <div id="map-legend" class="map-legend"></div>
+    <p id="map-extra" class="map-extra" hidden></p>
 </div>
 
 {{ ranking|json_script:"ranking-data" }}

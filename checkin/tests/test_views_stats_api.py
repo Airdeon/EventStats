@@ -61,3 +61,28 @@ def test_stats_data_returns_404_for_edition_of_another_festival(client, django_u
     )
 
     assert response.status_code == 404
+
+
+@pytest.mark.django_db
+def test_stats_data_exposes_the_comparison(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
+    paris = Origin.objects.get(code="75")
+    previous = Edition.objects.create(
+        festival=festival, nom="2025", date_debut=datetime.date(2025, 6, 1), date_fin=datetime.date(2025, 6, 2)
+    )
+    current = Edition.objects.create(
+        festival=festival, nom="2026", date_debut=datetime.date(2026, 6, 1), date_fin=datetime.date(2026, 6, 2)
+    )
+    for _ in range(4):
+        Visit.objects.create(edition=previous, origin=paris, enregistre_par=user)
+    Visit.objects.create(edition=current, origin=paris, enregistre_par=user)
+    client.login(username="alice", password="pass12345")
+
+    data = client.get(
+        reverse("checkin:stats_data", kwargs={"festival_slug": festival.slug}), {"edition": current.id}
+    ).json()
+
+    assert data["comparison"]["previous_total"] == 4
+    assert data["comparison"]["difference"] == -3

@@ -13,6 +13,10 @@
     </form>
 </div>
 
+{% if query and not results %}
+<p class="empty-state">Aucun festival ne correspond à « {{ query }} ».</p>
+{% endif %}
+
 <ul class="simple-list">
     {% for result in results %}
     <li>

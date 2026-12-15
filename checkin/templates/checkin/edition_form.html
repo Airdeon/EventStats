@@ -1,0 +1,15 @@
+{% extends "checkin/base.html" %}
+{% block title %}Modifier l'édition — {{ request.festival.nom }}{% endblock %}
+{% block back_link %}
+<a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="nav-back">← Éditions</a>
+{% endblock %}
+{% block content %}
+<div class="page-card">
+    <h1>Modifier l'édition</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}

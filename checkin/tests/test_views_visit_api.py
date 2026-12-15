@@ -173,3 +173,54 @@ def test_visit_cancel_returns_404_for_visit_of_another_festival(client, django_u
 
     assert response.status_code == 404
     assert Visit.objects.filter(id=visit.id).exists()
+
+
+def _setup_bob_and_alice(django_user_model):
+    from django.utils import timezone
+
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    today = timezone.localdate()
+    edition = Edition.objects.create(festival=festival, nom="Édition 2026", date_debut=today, date_fin=today)
+    alice = django_user_model.objects.create_user(username="alice", password="pass12345")
+    bob = django_user_model.objects.create_user(username="bob", password="pass12345")
+    Membership.objects.create(user=alice, festival=festival, role=Membership.ROLE_BENEVOLE)
+    Membership.objects.create(user=bob, festival=festival, role=Membership.ROLE_BENEVOLE)
+    return festival, edition, alice, bob
+
+
+@pytest.mark.django_db
+def test_visit_create_returns_day_counters(client, django_user_model):
+    festival, edition, alice, bob = _setup_bob_and_alice(django_user_model)
+    origin = Origin.objects.get(code="75")
+    Visit.objects.create(edition=edition, origin=origin, enregistre_par=bob)
+    client.login(username="alice", password="pass12345")
+
+    response = client.post(
+        reverse("checkin:visit_create", kwargs={"festival_slug": festival.slug}),
+        data=json.dumps({"origin_code": "75", "count": 3}),
+        content_type="application/json",
+    )
+
+    body = response.json()
+    assert response.status_code == 201
+    assert body["counters"] == {"today_total": 4, "my_total": 3}
+    # Les clés historiques restent présentes.
+    assert len(body["ids"]) == 3 and body["id"] == body["ids"][0] and body["origin_nom"] == origin.nom
+
+
+@pytest.mark.django_db
+def test_visit_cancel_returns_day_counters(client, django_user_model):
+    festival, edition, alice, bob = _setup_bob_and_alice(django_user_model)
+    origin = Origin.objects.get(code="75")
+    Visit.objects.create(edition=edition, origin=origin, enregistre_par=bob)
+    mine = Visit.objects.create(edition=edition, origin=origin, enregistre_par=alice)
+    client.login(username="alice", password="pass12345")
+
+    response = client.post(
+        reverse("checkin:visit_cancel", kwargs={"festival_slug": festival.slug, "visit_id": mine.id})
+    )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["deleted"] is True
+    assert body["counters"] == {"today_total": 1, "my_total": 0}

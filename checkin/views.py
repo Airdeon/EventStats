@@ -1,22 +1,52 @@
+import csv
 import json
 
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.db.models import Count
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm
-from checkin.models import Festival, Membership, MembershipRequest, Origin, Visit
-from checkin.permissions import membership_required
-from checkin.selectors import generate_unique_festival_slug, get_active_edition
-from checkin.stats import get_hourly_evolution, get_key_figures, get_ranking
+from checkin.forms import (
+    EditionForm,
+    FestivalCreationForm,
+    SignupForm,
+    VolunteerCreationForm,
+    VolunteerPasswordForm,
+)
+from checkin.models import Edition, Festival, Membership, MembershipRequest, Origin, Visit
+from checkin.permissions import can_reset_password, membership_required
+from checkin.selectors import (
+    count_pending_requests,
+    generate_unique_festival_slug,
+    get_active_edition,
+    get_next_edition,
+    get_register_counters,
+    normalize_for_search,
+)
+from checkin.stats import (
+    get_comparison,
+    get_hour_export_rows,
+    get_hourly_evolution,
+    get_key_figures,
+    get_origin_export_rows,
+    get_ranking,
+)
+
+
+def home(request):
+    if request.user.is_authenticated:
+        return redirect("checkin:select_festival")
+    return render(request, "checkin/home.html")
 
 
 def signup(request):
@@ -24,15 +54,23 @@ def signup(request):
         return redirect("checkin:select_festival")
 
     if request.method == "POST":
-        form = UserCreationForm(request.POST)
+        form = SignupForm(request.POST)
         if form.is_valid():
             user = form.save()
             login(request, user)
             return redirect("checkin:select_festival")
     else:
-        form = UserCreationForm()
+        form = SignupForm()
 
     return render(request, "checkin/signup.html", {"form": form})
+
+
+class PasswordChangeFlow(SuccessMessageMixin, PasswordChangeView):
+    template_name = "checkin/password_change.html"
+    success_message = "Mot de passe modifié."
+
+    def get_success_url(self):
+        return reverse("checkin:select_festival") + "?all=1"
 
 
 @login_required
@@ -45,6 +83,10 @@ def select_festival(request):
         membership = memberships.first()
         target_view = "checkin:stats" if membership.role == Membership.ROLE_ORGANISATEUR else "checkin:register"
         return redirect(target_view, festival_slug=membership.festival.slug)
+    for membership in memberships:
+        membership.pending_count = (
+            count_pending_requests(membership.festival) if membership.role == Membership.ROLE_ORGANISATEUR else 0
+        )
     return render(request, "checkin/select_festival.html", {"memberships": memberships})
 
 
@@ -75,10 +117,12 @@ def festival_create(request):
 def register(request, festival_slug):
     edition = get_active_edition(request.festival)
     origins = Origin.objects.all() if edition else Origin.objects.none()
+    counters = get_register_counters(edition, request.user) if edition else None
+    next_edition = None if edition else get_next_edition(request.festival)
     return render(
         request,
         "checkin/register.html",
-        {"edition": edition, "origins": origins},
+        {"edition": edition, "origins": origins, "counters": counters, "next_edition": next_edition},
     )
 
 
@@ -117,7 +161,12 @@ def visit_create(request, festival_slug):
         ]
 
     return JsonResponse(
-        {"id": visits[0].id, "ids": [visit.id for visit in visits], "origin_nom": origin.nom},
+        {
+            "id": visits[0].id,
+            "ids": [visit.id for visit in visits],
+            "origin_nom": origin.nom,
+            "counters": get_register_counters(edition, request.user),
+        },
         status=201,
     )
 
@@ -128,8 +177,9 @@ def visit_cancel(request, festival_slug, visit_id):
     visit = Visit.objects.filter(id=visit_id, edition__festival=request.festival).first()
     if visit is None:
         return JsonResponse({"error": "Visite introuvable."}, status=404)
+    edition = visit.edition
     visit.delete()
-    return JsonResponse({"deleted": True})
+    return JsonResponse({"deleted": True, "counters": get_register_counters(edition, request.user)})
 
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])
@@ -142,9 +192,14 @@ def stats(request, festival_slug):
     if edition is None:
         edition = editions.first()
 
-    context = {"editions": editions, "selected_edition": edition}
+    context = {
+        "editions": editions,
+        "selected_edition": edition,
+        "pending_requests_count": count_pending_requests(request.festival),
+    }
     if edition is not None:
         context["key_figures"] = get_key_figures(edition)
+        context["comparison"] = get_comparison(edition)
         ranking = get_ranking(edition)
         max_count = max((row["nombre"] for row in ranking), default=0)
         for row in ranking:
@@ -167,12 +222,44 @@ def stats_data(request, festival_slug):
         "key_figures": get_key_figures(edition),
         "ranking": get_ranking(edition),
         "hourly_evolution": get_hourly_evolution(edition),
+        "comparison": get_comparison(edition),
     })
+
+
+EXPORT_DATASETS = {
+    "origines": (["code", "origine", "type", "nombre", "part_pourcentage"], get_origin_export_rows),
+    "heures": (["heure_locale", "nombre"], get_hour_export_rows),
+}
+
+
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def stats_export(request, festival_slug):
+    edition_id = request.GET.get("edition", "")
+    edition = None
+    if edition_id.isdigit():
+        edition = request.festival.editions.filter(id=int(edition_id)).first()
+    if edition is None:
+        return JsonResponse({"error": "Édition introuvable."}, status=404)
+
+    dataset = request.GET.get("jeu", "origines")
+    if dataset not in EXPORT_DATASETS:
+        return HttpResponseBadRequest("Jeu de données inconnu.")
+    header, build_rows = EXPORT_DATASETS[dataset]
+
+    # UTF-8 avec BOM, séparateur « ; » et fin de ligne CRLF : s'ouvre directement dans Excel en français.
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";", lineterminator="\r\n")
+    writer.writerow(header)
+    writer.writerows(build_rows(edition))
+    filename = f"{slugify(request.festival.slug)}_{slugify(edition.nom) or 'edition'}_{dataset}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])
 def edition_list(request, festival_slug):
-    editions = request.festival.editions.all()
+    editions = request.festival.editions.annotate(visit_count=Count("visits"))
 
     if request.method == "POST":
         form = EditionForm(request.POST)
@@ -186,6 +273,44 @@ def edition_list(request, festival_slug):
         form = EditionForm()
 
     return render(request, "checkin/edition_list.html", {"editions": editions, "form": form})
+
+
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def edition_update(request, festival_slug, edition_id):
+    edition = get_object_or_404(Edition, id=edition_id, festival=request.festival)
+
+    if request.method == "POST":
+        form = EditionForm(request.POST, instance=edition)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Édition modifiée.")
+            return redirect("checkin:edition_list", festival_slug=festival_slug)
+    else:
+        form = EditionForm(instance=edition)
+
+    return render(request, "checkin/edition_form.html", {"form": form, "edition": edition})
+
+
+@require_POST
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def edition_delete(request, festival_slug, edition_id):
+    edition = get_object_or_404(Edition, id=edition_id, festival=request.festival)
+
+    # Supprimer une édition supprimerait en cascade toutes ses visites : on refuse dès qu'il y en a une.
+    with transaction.atomic():
+        visit_count = edition.visits.count()
+        if visit_count == 0:
+            edition.delete()
+
+    if visit_count:
+        messages.error(
+            request,
+            f"Cette édition contient {visit_count} visite{'s' if visit_count > 1 else ''} : "
+            "elle ne peut pas être supprimée.",
+        )
+    else:
+        messages.success(request, "Édition supprimée.")
+    return redirect("checkin:edition_list", festival_slug=festival_slug)
 
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])
@@ -208,10 +333,49 @@ def volunteer_list(request, festival_slug):
     else:
         form = VolunteerCreationForm()
 
+    volunteers = [
+        {"membership": membership, "can_reset_password": can_reset_password(membership)}
+        for membership in memberships
+    ]
+
     return render(
         request,
         "checkin/volunteer_list.html",
-        {"memberships": memberships, "pending_requests": pending_requests, "form": form},
+        {"volunteers": volunteers, "pending_requests": pending_requests, "form": form},
+    )
+
+
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def volunteer_set_password(request, festival_slug, membership_id):
+    membership = get_object_or_404(
+        Membership.objects.select_related("user"),
+        id=membership_id,
+        festival=request.festival,
+        role=Membership.ROLE_BENEVOLE,
+    )
+    volunteer_list_url = reverse("checkin:volunteer_list", kwargs={"festival_slug": festival_slug})
+
+    if not can_reset_password(membership):
+        messages.error(
+            request,
+            "Ce compte appartient aussi à d'autres festivals : seul son propriétaire peut changer son mot de passe.",
+        )
+        return redirect(volunteer_list_url)
+
+    if request.method == "POST":
+        form = VolunteerPasswordForm(request.POST, user=membership.user)
+        if form.is_valid():
+            membership.user.set_password(form.cleaned_data["password"])
+            membership.user.save()
+            messages.success(request, f"Mot de passe de {membership.user.username} modifié.")
+            return redirect(volunteer_list_url)
+    else:
+        form = VolunteerPasswordForm(user=membership.user)
+
+    return render(
+        request,
+        "checkin/volunteer_password.html",
+        {"form": form, "volunteer": membership.user},
     )
 
 
@@ -236,10 +400,14 @@ def festival_search(request):
         pending_festival_ids = set(
             MembershipRequest.objects.filter(user=request.user).values_list("festival_id", flat=True)
         )
-        festivals = Festival.objects.filter(nom__icontains=query).exclude(id__in=member_festival_ids)
+        normalized_query = normalize_for_search(query)
+        # Le filtre se fait en Python : SQLite ne sait pas ignorer les accents, et le nombre
+        # de festivals reste faible.
+        festivals = Festival.objects.exclude(id__in=member_festival_ids)
         results = [
             {"festival": festival, "pending": festival.id in pending_festival_ids}
             for festival in festivals
+            if normalized_query in normalize_for_search(festival.nom)
         ]
 
     context = {"query": query, "results": results}

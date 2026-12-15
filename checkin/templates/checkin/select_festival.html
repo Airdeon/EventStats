@@ -10,6 +10,9 @@
         <a href="{% if membership.role == 'organisateur' %}{% url 'checkin:stats' festival_slug=membership.festival.slug %}{% else %}{% url 'checkin:register' festival_slug=membership.festival.slug %}{% endif %}">
             {{ membership.festival.nom }} — {{ membership.get_role_display }}
         </a>
+        {% if membership.pending_count %}
+        <span class="hub-badge hub-badge--text">{{ membership.pending_count }} demande{{ membership.pending_count|pluralize }} en attente</span>
+        {% endif %}
     </li>
     {% endfor %}
 </ul>
@@ -19,7 +22,9 @@
 
 <div class="action-links">
     <a href="{% url 'checkin:festival_create' %}" class="action-button">Créer un festival</a>
-    <a href="{% url 'checkin:festival_search' %}" class="action-button">Rejoindre un festival</a>
+    <a href="{% url 'checkin:festival_search' %}" class="action-button action-button--secondary">Rejoindre un festival</a>
 </div>
+
+<p class="account-link"><a href="{% url 'checkin:password_change' %}">Changer mon mot de passe</a></p>
 </div>
 {% endblock %}

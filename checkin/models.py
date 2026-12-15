@@ -31,6 +31,21 @@ class Edition(models.Model):
         today = timezone.localdate()
         return self.date_debut <= today <= self.date_fin
 
+    STATUT_LABELS = {"en_cours": "En cours", "a_venir": "À venir", "terminee": "Terminée"}
+
+    @property
+    def statut(self):
+        today = timezone.localdate()
+        if today < self.date_debut:
+            return "a_venir"
+        if today > self.date_fin:
+            return "terminee"
+        return "en_cours"
+
+    @property
+    def statut_label(self):
+        return self.STATUT_LABELS[self.statut]
+
 
 class Membership(models.Model):
     ROLE_ORGANISATEUR = "organisateur"
