@@ -10,7 +10,7 @@
 {% if editions %}
 <ul class="simple-list">
     {% for edition in editions %}
-    <li>
+    <li class="edition-row">
         <span>
             {{ edition.nom }}
             <span class="row-sub">{{ edition.date_debut|date:"j M Y" }} – {{ edition.date_fin|date:"j M Y" }}</span>

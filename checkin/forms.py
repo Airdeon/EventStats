@@ -16,8 +16,9 @@ class EditionForm(forms.ModelForm):
             "date_fin": "Date de fin",
         }
         widgets = {
-            "date_debut": forms.DateInput(attrs={"type": "date"}),
-            "date_fin": forms.DateInput(attrs={"type": "date"}),
+            # format ISO obligatoire : un <input type="date"> reste vide avec le format français.
+            "date_debut": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+            "date_fin": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
         }
 
     def clean(self):

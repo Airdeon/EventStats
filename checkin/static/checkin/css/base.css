@@ -824,3 +824,15 @@ main > h1,
     color: var(--color-text-muted);
     margin: -2rem 1rem 1.5rem 1rem;
 }
+
+.simple-list li.edition-row {
+    flex-wrap: wrap;
+}
+
+.edition-row > span:first-child {
+    flex: 1 1 11rem;
+}
+
+.edition-row .row-actions {
+    flex-wrap: wrap;
+}

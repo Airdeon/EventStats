@@ -24,6 +24,8 @@ python manage.py createsuperuser
 3. Depuis la page « Éditions » du festival, créer une édition (nom + dates du week-end du festival).
 4. Les bénévoles créent eux-mêmes un compte via `/inscription/`, puis « Rejoindre un festival » pour envoyer une demande — à valider depuis la page « Bénévoles » du festival. Un organisateur peut aussi créer directement un compte bénévole depuis cette même page.
 
+La page « Éditions » affiche le statut de chaque édition (en cours, à venir, terminée) et permet de la modifier. Une édition ne peut être supprimée que si elle ne contient aucune visite (sinon les visites seraient perdues). Le lien « Bénévoles » de la page Statistiques signale le nombre de demandes d'adhésion en attente.
+
 Le compte superuser Django (`createsuperuser` + `/admin/`) reste utile pour l'administration technique (suppression de données, etc.) mais n'est plus nécessaire pour créer le premier festival.
 
 ## Comptes et mots de passe

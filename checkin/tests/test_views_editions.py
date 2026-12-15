@@ -268,3 +268,17 @@ def test_edition_list_offers_edit_and_delete_only_when_empty(client, django_user
     assert _edit_url(festival, edition) in content and _edit_url(festival, used) in content
     assert _delete_url(festival, edition) in content
     assert _delete_url(festival, used) not in content
+
+
+@pytest.mark.django_db
+def test_edition_update_page_prefills_dates_in_html5_format(client, django_user_model):
+    # Un champ <input type="date"> n'accepte que AAAA-MM-JJ : sinon il s'affiche vide.
+    festival, edition = _organisateur_with_edition(client, django_user_model)
+    edition.date_debut = datetime.date(2026, 12, 1)
+    edition.date_fin = datetime.date(2026, 12, 3)
+    edition.save()
+
+    content = client.get(_edit_url(festival, edition)).content.decode()
+
+    assert 'value="2026-12-01"' in content
+    assert 'value="2026-12-03"' in content
