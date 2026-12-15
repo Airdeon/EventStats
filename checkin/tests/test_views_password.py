@@ -76,3 +76,15 @@ def test_festival_list_links_to_password_change(client, django_user_model):
     response = client.get(reverse("checkin:select_festival"))
 
     assert reverse("checkin:password_change") in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_password_change_page_has_short_help_text(client, django_user_model):
+    django_user_model.objects.create_user(username="alice", password="pass12345")
+    client.login(username="alice", password="pass12345")
+
+    html = client.get(reverse("checkin:password_change")).content.decode()
+
+    assert "8 caractères minimum, pas uniquement des chiffres." in html
+    assert "trop similaire" not in html
+    assert "mot de passe couramment utilisé" not in html

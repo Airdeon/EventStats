@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 from checkin.forms import (
     EditionForm,
     FestivalCreationForm,
+    ShortHelpPasswordChangeForm,
     SignupForm,
     VolunteerCreationForm,
     VolunteerPasswordForm,
@@ -67,6 +68,7 @@ def signup(request):
 
 class PasswordChangeFlow(SuccessMessageMixin, PasswordChangeView):
     template_name = "checkin/password_change.html"
+    form_class = ShortHelpPasswordChangeForm
     success_message = "Mot de passe modifié."
 
     def get_success_url(self):

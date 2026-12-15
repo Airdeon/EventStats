@@ -9,7 +9,7 @@
     <h1>{{ request.festival.nom }}</h1>
     {% if edition %}
     <p class="register-edition">
-        {{ edition.nom }} · {{ edition.date_debut|date:"j M" }} – {{ edition.date_fin|date:"j M Y" }}
+        {{ edition.nom }} · {{ edition.date_debut|date:"j N" }} – {{ edition.date_fin|date:"j N Y" }}
         {% if request.membership.role == 'organisateur' %}
         · <a href="{% url 'checkin:stats' festival_slug=request.festival.slug %}">Statistiques →</a>
         {% endif %}

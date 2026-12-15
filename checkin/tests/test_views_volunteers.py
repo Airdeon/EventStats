@@ -310,3 +310,16 @@ def test_volunteer_list_shows_reset_button_only_for_eligible_volunteers(client, 
     content = response.content.decode()
     assert _set_password_url(festival_a, eligible) in content
     assert _set_password_url(festival_a, shared) not in content
+
+
+@pytest.mark.django_db
+def test_volunteer_username_field_disables_browser_autocomplete(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
+    client.login(username="alice", password="pass12345")
+
+    html = client.get(reverse("checkin:volunteer_list", kwargs={"festival_slug": festival.slug})).content.decode()
+
+    assert 'name="username"' in html
+    assert 'autocomplete="off"' in html
