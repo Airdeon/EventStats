@@ -58,6 +58,11 @@
     </div>
 </section>
 
+<p class="export-links">
+    <a href="{% url 'checkin:stats_export' festival_slug=request.festival.slug %}?edition={{ selected_edition.id }}&jeu=origines">Exporter le classement (CSV)</a>
+    <a href="{% url 'checkin:stats_export' festival_slug=request.festival.slug %}?edition={{ selected_edition.id }}&jeu=heures">Exporter l'évolution (CSV)</a>
+</p>
+
 <div class="panel">
     <h2 class="panel-title">Classement</h2>
     {% for row in ranking %}

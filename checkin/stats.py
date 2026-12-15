@@ -1,5 +1,6 @@
 from django.db.models import Count
 from django.db.models.functions import TruncHour
+from django.utils import timezone
 
 from checkin.models import Origin, Visit
 
@@ -70,3 +71,36 @@ def get_comparison(edition):
         "difference": difference,
         "pourcentage": round(difference / previous.nombre_visites * 100),
     }
+
+
+def get_origin_export_rows(edition):
+    """Lignes du classement pour l'export : code, origine, type, nombre, part en % (virgule décimale)."""
+    rows = list(
+        Visit.objects.filter(edition=edition)
+        .values("origin__code", "origin__nom", "origin__type")
+        .annotate(nombre=Count("id"))
+        .order_by("-nombre", "origin__ordre_affichage")
+    )
+    total = sum(row["nombre"] for row in rows)
+    return [
+        [
+            row["origin__code"],
+            row["origin__nom"],
+            row["origin__type"],
+            row["nombre"],
+            f"{row['nombre'] / total * 100:.1f}".replace(".", ","),
+        ]
+        for row in rows
+    ]
+
+
+def get_hour_export_rows(edition):
+    """Lignes de l'évolution pour l'export : heure locale (AAAA-MM-JJ HH:00) et nombre."""
+    rows = (
+        Visit.objects.filter(edition=edition)
+        .annotate(heure=TruncHour("horodatage"))
+        .values("heure")
+        .annotate(nombre=Count("id"))
+        .order_by("heure")
+    )
+    return [[timezone.localtime(row["heure"]).strftime("%Y-%m-%d %H:00"), row["nombre"]] for row in rows]

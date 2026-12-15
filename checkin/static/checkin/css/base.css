@@ -844,3 +844,16 @@ main > h1,
     line-height: 1.3;
     color: var(--color-text-muted);
 }
+
+.export-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0 1rem 1rem 1rem;
+    font-size: 0.9rem;
+}
+
+.export-links a {
+    color: var(--color-accent-solid);
+    font-weight: 600;
+}

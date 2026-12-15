@@ -1,3 +1,4 @@
+import csv
 import json
 
 from django.contrib import messages
@@ -9,10 +10,11 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.db.models import Count
-from django.http import JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm, VolunteerPasswordForm
@@ -26,7 +28,14 @@ from checkin.selectors import (
     get_register_counters,
     normalize_for_search,
 )
-from checkin.stats import get_comparison, get_hourly_evolution, get_key_figures, get_ranking
+from checkin.stats import (
+    get_comparison,
+    get_hour_export_rows,
+    get_hourly_evolution,
+    get_key_figures,
+    get_origin_export_rows,
+    get_ranking,
+)
 
 
 def home(request):
@@ -210,6 +219,37 @@ def stats_data(request, festival_slug):
         "hourly_evolution": get_hourly_evolution(edition),
         "comparison": get_comparison(edition),
     })
+
+
+EXPORT_DATASETS = {
+    "origines": (["code", "origine", "type", "nombre", "part_pourcentage"], get_origin_export_rows),
+    "heures": (["heure_locale", "nombre"], get_hour_export_rows),
+}
+
+
+@membership_required(roles=[Membership.ROLE_ORGANISATEUR])
+def stats_export(request, festival_slug):
+    edition_id = request.GET.get("edition", "")
+    edition = None
+    if edition_id.isdigit():
+        edition = request.festival.editions.filter(id=int(edition_id)).first()
+    if edition is None:
+        return JsonResponse({"error": "Édition introuvable."}, status=404)
+
+    dataset = request.GET.get("jeu", "origines")
+    if dataset not in EXPORT_DATASETS:
+        return HttpResponseBadRequest("Jeu de données inconnu.")
+    header, build_rows = EXPORT_DATASETS[dataset]
+
+    # UTF-8 avec BOM, séparateur « ; » et fin de ligne CRLF : s'ouvre directement dans Excel en français.
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response.write("\ufeff")
+    writer = csv.writer(response, delimiter=";", lineterminator="\r\n")
+    writer.writerow(header)
+    writer.writerows(build_rows(edition))
+    filename = f"{slugify(request.festival.slug)}_{slugify(edition.nom) or 'edition'}_{dataset}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])
