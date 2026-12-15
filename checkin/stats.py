@@ -44,3 +44,29 @@ def get_hourly_evolution(edition):
         .order_by("heure")
     )
     return [{"heure": row["heure"].isoformat(), "nombre": row["nombre"]} for row in rows]
+
+
+def get_comparison(edition):
+    """Compare le total de l'édition à celui de l'édition précédente du même festival.
+
+    L'édition précédente est la plus récente qui a commencé avant celle-ci et contient au moins
+    une visite (une édition vide créée par erreur ne sert pas de référence). Renvoie None sinon.
+    """
+    previous = (
+        edition.festival.editions.filter(date_debut__lt=edition.date_debut)
+        .annotate(nombre_visites=Count("visits"))
+        .filter(nombre_visites__gt=0)
+        .order_by("-date_debut")
+        .first()
+    )
+    if previous is None:
+        return None
+
+    total = Visit.objects.filter(edition=edition).count()
+    difference = total - previous.nombre_visites
+    return {
+        "previous_nom": previous.nom,
+        "previous_total": previous.nombre_visites,
+        "difference": difference,
+        "pourcentage": round(difference / previous.nombre_visites * 100),
+    }

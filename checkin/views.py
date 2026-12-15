@@ -26,7 +26,7 @@ from checkin.selectors import (
     get_register_counters,
     normalize_for_search,
 )
-from checkin.stats import get_hourly_evolution, get_key_figures, get_ranking
+from checkin.stats import get_comparison, get_hourly_evolution, get_key_figures, get_ranking
 
 
 def home(request):
@@ -185,6 +185,7 @@ def stats(request, festival_slug):
     }
     if edition is not None:
         context["key_figures"] = get_key_figures(edition)
+        context["comparison"] = get_comparison(edition)
         ranking = get_ranking(edition)
         max_count = max((row["nombre"] for row in ranking), default=0)
         for row in ranking:
@@ -207,6 +208,7 @@ def stats_data(request, festival_slug):
         "key_figures": get_key_figures(edition),
         "ranking": get_ranking(edition),
         "hourly_evolution": get_hourly_evolution(edition),
+        "comparison": get_comparison(edition),
     })
 
 

@@ -36,10 +36,17 @@
          data-pays="{{ key_figures.nombre_pays }}"
          data-stats-data-url="{% url 'checkin:stats_data' festival_slug=request.festival.slug %}"
          data-edition-id="{{ selected_edition.id }}"
-         data-is-current="{{ is_current_edition|yesno:'true,false' }}">
+         data-is-current="{{ is_current_edition|yesno:'true,false' }}"
+         {% if comparison %}data-previous-total="{{ comparison.previous_total }}" data-previous-nom="{{ comparison.previous_nom }}"{% endif %}>
     <div class="kpi-card">
         <div class="kpi-value" id="total-visiteurs">{{ key_figures.total_visiteurs }}</div>
         <div class="kpi-label">Visiteurs</div>
+        {% if comparison %}
+        <div class="kpi-compare" id="kpi-compare">
+            {% if comparison.difference > 0 %}▲ +{{ comparison.pourcentage }} %{% elif comparison.difference < 0 %}▼ {{ comparison.pourcentage }} %{% else %}={% endif %}
+            vs {{ comparison.previous_nom }} ({{ comparison.previous_total }})
+        </div>
+        {% endif %}
     </div>
     <div class="kpi-card">
         <div class="kpi-value" id="total-departements">{{ key_figures.nombre_departements }}</div>
