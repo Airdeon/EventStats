@@ -33,6 +33,10 @@ Le compte superuser Django (`createsuperuser` + `/admin/`) reste utile pour l'ad
 - Chaque utilisateur peut changer son mot de passe depuis « Mes festivals » → « Changer mon mot de passe ».
 - Un organisateur peut définir un nouveau mot de passe pour un bénévole depuis la page « Bénévoles » (bouton « Nouveau mot de passe »), uniquement si ce compte n'appartient qu'à son festival : un compte qui possède d'autres festivals ne peut être modifié que par son propriétaire.
 
+## Écran d'enregistrement
+
+L'écran affiche l'édition en cours, un compteur de la journée (« Aujourd'hui » : tous les bénévoles ; « Vous » : vos propres enregistrements) et une confirmation en bandeau fixe avec un bouton « Annuler » qui annule le dernier enregistrement (y compris un groupe entier). Les organisateurs y trouvent aussi un lien vers les statistiques.
+
 ## Lancer l'application
 
 ```bash

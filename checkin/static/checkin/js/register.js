@@ -28,6 +28,9 @@
     const groupCountButtonsEl = document.getElementById("group-count-buttons");
     const backToOriginsButton = document.getElementById("back-to-origins-button");
 
+    const counterTodayEl = document.getElementById("counter-today");
+    const counterMineEl = document.getElementById("counter-mine");
+
     const MAX_GROUP_COUNT = 10;
 
     let confirmationTimeoutId = null;
@@ -171,10 +174,19 @@
         }, 4000);
     }
 
-    function showConfirmation(originNom, ids, count) {
+    function updateCounters(counters) {
+        if (!counters) {
+            return;
+        }
+        counterTodayEl.textContent = String(counters.today_total);
+        counterMineEl.textContent = String(counters.my_total);
+    }
+
+    function showConfirmation(originNom, ids, count, precision) {
         lastVisitIds = Array.isArray(ids) ? ids : [];
+        const label = precision ? originNom + " (" + precision + ")" : originNom;
         confirmationText.textContent =
-            count > 1 ? count + " × " + originNom + " enregistrés ✓" : originNom + " enregistré ✓";
+            count > 1 ? count + " × " + label + " enregistrés ✓" : label + " enregistré ✓";
         confirmationEl.hidden = false;
 
         if (confirmationTimeoutId) {
@@ -204,7 +216,8 @@
                 return response.json();
             })
             .then(function (data) {
-                showConfirmation(data.origin_nom, data.ids, count);
+                showConfirmation(data.origin_nom, data.ids, count, precisionLibre);
+                updateCounters(data.counters);
                 showScreenGroups();
             })
             .catch(function () {
@@ -228,10 +241,24 @@
                     if (!response.ok) {
                         throw new Error("request-failed");
                     }
+                    return response.json();
                 });
             })
         )
-            .then(function () {
+            .then(function (results) {
+                // Les annulations partent en parallèle et les compteurs ne font que baisser :
+                // le minimum de chaque valeur reçue est donc l'état final.
+                const counters = results
+                    .map(function (result) {
+                        return result.counters;
+                    })
+                    .filter(Boolean);
+                if (counters.length > 0) {
+                    updateCounters({
+                        today_total: Math.min.apply(null, counters.map(function (c) { return c.today_total; })),
+                        my_total: Math.min.apply(null, counters.map(function (c) { return c.my_total; })),
+                    });
+                }
                 confirmationEl.hidden = true;
                 lastVisitIds = [];
             })

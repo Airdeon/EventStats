@@ -5,16 +5,31 @@
 <a href="{% url 'checkin:select_festival' %}?all=1" class="nav-back">← Mes festivals</a>
 {% endblock %}
 {% block content %}
-<h1>{{ request.festival.nom }}</h1>
+<header class="register-header">
+    <h1>{{ request.festival.nom }}</h1>
+    {% if edition %}
+    <p class="register-edition">
+        {{ edition.nom }} · {{ edition.date_debut|date:"j M" }} – {{ edition.date_fin|date:"j M Y" }}
+        {% if request.membership.role == 'organisateur' %}
+        · <a href="{% url 'checkin:stats' festival_slug=request.festival.slug %}">Statistiques →</a>
+        {% endif %}
+    </p>
+    {% endif %}
+</header>
 
 {% if not edition %}
 <p class="no-active-edition">Aucune édition en cours actuellement.</p>
 {% else %}
-<div id="confirmation" class="confirmation" hidden>
+<p id="counters" class="counters" aria-live="polite">
+    Aujourd'hui <strong id="counter-today">{{ counters.today_total }}</strong>
+    · Vous <strong id="counter-mine">{{ counters.my_total }}</strong>
+</p>
+
+<div id="confirmation" class="confirmation" role="status" hidden>
     <span id="confirmation-text"></span>
     <button type="button" id="cancel-button">Annuler</button>
 </div>
-<div id="error-message" class="error-message" hidden></div>
+<div id="error-message" class="error-message" role="alert" hidden></div>
 
 <section id="screen-groups" data-edition-id="{{ edition.id }}" data-create-url="{% url 'checkin:visit_create' festival_slug=request.festival.slug %}" data-cancel-url-base="{% url 'checkin:visit_cancel' festival_slug=request.festival.slug visit_id=0 %}">
     <h2>Choisissez un groupe</h2>

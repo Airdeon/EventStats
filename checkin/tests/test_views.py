@@ -226,3 +226,66 @@ def test_select_festival_always_shows_create_and_join_links(client, django_user_
     content = response.content.decode()
     assert reverse("checkin:festival_create") in content
     assert reverse("checkin:festival_search") in content
+
+
+def _active_festival_with_user(django_user_model, role):
+    from django.utils import timezone
+
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    today = timezone.localdate()
+    edition = Edition.objects.create(
+        festival=festival, nom="Édition 2026", date_debut=today, date_fin=today + datetime.timedelta(days=2)
+    )
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=role)
+    return festival, edition, user
+
+
+@pytest.mark.django_db
+def test_register_shows_today_counters(client, django_user_model):
+    from checkin.models import Visit
+
+    festival, edition, user = _active_festival_with_user(django_user_model, Membership.ROLE_BENEVOLE)
+    other = django_user_model.objects.create_user(username="bob", password="pass12345")
+    origin = Origin.objects.get(code="75")
+    for _ in range(3):
+        Visit.objects.create(edition=edition, origin=origin, enregistre_par=user)
+    for _ in range(2):
+        Visit.objects.create(edition=edition, origin=origin, enregistre_par=other)
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:register", kwargs={"festival_slug": festival.slug}))
+
+    content = response.content.decode()
+    assert 'id="counters"' in content
+    assert '<strong id="counter-today">5</strong>' in content
+    assert '<strong id="counter-mine">3</strong>' in content
+
+
+@pytest.mark.django_db
+def test_register_shows_edition_name_and_dates(client, django_user_model):
+    festival, edition, _ = _active_festival_with_user(django_user_model, Membership.ROLE_BENEVOLE)
+    client.login(username="alice", password="pass12345")
+
+    response = client.get(reverse("checkin:register", kwargs={"festival_slug": festival.slug}))
+
+    content = response.content.decode()
+    assert "Édition 2026" in content
+    assert 'class="register-header"' in content
+
+
+@pytest.mark.django_db
+def test_register_links_to_stats_for_organisateur_only(client, django_user_model):
+    festival, _, _ = _active_festival_with_user(django_user_model, Membership.ROLE_ORGANISATEUR)
+    stats_url = reverse("checkin:stats", kwargs={"festival_slug": festival.slug})
+    client.login(username="alice", password="pass12345")
+    organisateur_page = client.get(reverse("checkin:register", kwargs={"festival_slug": festival.slug})).content.decode()
+    client.logout()
+
+    bob = django_user_model.objects.create_user(username="bob", password="pass12345")
+    Membership.objects.create(user=bob, festival=festival, role=Membership.ROLE_BENEVOLE)
+    client.login(username="bob", password="pass12345")
+    benevole_page = client.get(reverse("checkin:register", kwargs={"festival_slug": festival.slug})).content.decode()
+
+    assert f'href="{stats_url}"' in organisateur_page
+    assert f'href="{stats_url}"' not in benevole_page

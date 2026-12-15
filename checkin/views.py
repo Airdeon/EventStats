@@ -17,7 +17,12 @@ from django.views.decorators.http import require_POST
 from checkin.forms import EditionForm, FestivalCreationForm, VolunteerCreationForm, VolunteerPasswordForm
 from checkin.models import Festival, Membership, MembershipRequest, Origin, Visit
 from checkin.permissions import can_reset_password, membership_required
-from checkin.selectors import generate_unique_festival_slug, get_active_edition, normalize_for_search
+from checkin.selectors import (
+    generate_unique_festival_slug,
+    get_active_edition,
+    get_register_counters,
+    normalize_for_search,
+)
 from checkin.stats import get_hourly_evolution, get_key_figures, get_ranking
 
 
@@ -91,10 +96,11 @@ def festival_create(request):
 def register(request, festival_slug):
     edition = get_active_edition(request.festival)
     origins = Origin.objects.all() if edition else Origin.objects.none()
+    counters = get_register_counters(edition, request.user) if edition else None
     return render(
         request,
         "checkin/register.html",
-        {"edition": edition, "origins": origins},
+        {"edition": edition, "origins": origins, "counters": counters},
     )
 
 
@@ -133,7 +139,12 @@ def visit_create(request, festival_slug):
         ]
 
     return JsonResponse(
-        {"id": visits[0].id, "ids": [visit.id for visit in visits], "origin_nom": origin.nom},
+        {
+            "id": visits[0].id,
+            "ids": [visit.id for visit in visits],
+            "origin_nom": origin.nom,
+            "counters": get_register_counters(edition, request.user),
+        },
         status=201,
     )
 
@@ -144,8 +155,9 @@ def visit_cancel(request, festival_slug, visit_id):
     visit = Visit.objects.filter(id=visit_id, edition__festival=request.festival).first()
     if visit is None:
         return JsonResponse({"error": "Visite introuvable."}, status=404)
+    edition = visit.edition
     visit.delete()
-    return JsonResponse({"deleted": True})
+    return JsonResponse({"deleted": True, "counters": get_register_counters(edition, request.user)})
 
 
 @membership_required(roles=[Membership.ROLE_ORGANISATEUR])

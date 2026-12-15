@@ -266,6 +266,15 @@ main > h1,
 }
 
 .confirmation {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 20;
+    max-width: 640px;
+    margin: 0 auto;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-container);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -288,6 +297,15 @@ main > h1,
 }
 
 .error-message {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 21;
+    max-width: 640px;
+    margin: 0 auto;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-container);
     background-color: var(--color-error-bg);
     color: var(--color-error-text);
     padding: 1rem;
@@ -709,4 +727,43 @@ main > h1,
 .form-section button,
 .page-card button {
     font-family: inherit;
+}
+
+/* --- Écran d'enregistrement : en-tête compact et compteurs --- */
+.register-header {
+    padding: 0 1rem;
+}
+
+.register-header h1 {
+    margin: 0 0 0.15rem 0;
+    font-size: 1.35rem;
+    line-height: 1.2;
+}
+
+.register-edition {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.register-edition a {
+    color: var(--color-accent-solid);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.counters {
+    margin: 0.6rem 1rem 0 1rem;
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+}
+
+.counters strong {
+    color: var(--color-text);
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.register-header {
+    padding-top: 0.5rem;
 }
