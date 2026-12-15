@@ -31,6 +31,7 @@
 
     --color-error-bg: #611a15;
     --color-error-text: #ffffff;
+    --color-error-inline: #fca5a5;
 
     --color-map-empty: #1f2937;
     --color-map-low: #1e40af;
@@ -65,6 +66,7 @@
 
     --color-error-bg: #fdecea;
     --color-error-text: #611a15;
+    --color-error-inline: #b91c1c;
 
     --color-map-empty: #e2e8f0;
     --color-map-low: #93c5fd;
@@ -599,4 +601,82 @@ main > h1,
     font-weight: 700;
     box-shadow: var(--shadow-card);
     transition: var(--transition-theme);
+}
+
+/* --- Page d'accueil --- */
+.hero {
+    max-width: 520px;
+    margin-top: 2.5rem;
+}
+
+.hero h1 {
+    font-size: 2rem;
+}
+
+.hero-lead {
+    font-size: 1.1rem;
+    color: var(--color-text-muted);
+    margin: 0 0 1.25rem 0;
+}
+
+.hero-points {
+    list-style: none;
+    margin: 0 0 1.5rem 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+}
+
+.hero-points li {
+    padding: 0.85rem 1rem;
+    border-radius: var(--radius-md);
+    background: linear-gradient(160deg, var(--color-accent-soft-start), var(--color-accent-soft-end));
+    line-height: 1.4;
+}
+
+.action-links .action-button--secondary {
+    background: var(--color-surface);
+    color: var(--color-accent-solid);
+    border: 1px solid var(--color-surface-border);
+    box-shadow: none;
+}
+
+/* --- Libellés de formulaire : séparés de leur champ --- */
+.page-card label,
+.form-section label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.page-card form p,
+.form-section form p {
+    margin: 0 0 1rem 0;
+}
+
+.page-card .helptext,
+.form-section .helptext {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.errorlist {
+    list-style: none;
+    margin: 0 0 0.5rem 0;
+    padding: 0;
+    color: var(--color-error-inline);
+}
+
+.empty-state {
+    color: var(--color-text-muted);
+    padding: 0.5rem 0.25rem 1rem 0.25rem;
+}
+
+.account-link {
+    margin-top: 2rem;
+    text-align: center;
+    font-size: 0.9rem;
 }

@@ -117,3 +117,54 @@ def test_volunteer_list_shows_back_link_to_stats(client, django_user_model):
 
     assert response.status_code == 200
     assert reverse("checkin:stats", kwargs={"festival_slug": festival.slug}) in response.content.decode()
+
+
+def _login_organisateur(client, django_user_model, festival):
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
+    client.login(username="alice", password="pass12345")
+    return user
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("weak_password", ["b", "12345678", "alice123", "bob"])
+def test_volunteer_creation_rejects_weak_passwords(client, django_user_model, weak_password):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    _login_organisateur(client, django_user_model, festival)
+
+    response = client.post(
+        reverse("checkin:volunteer_list", kwargs={"festival_slug": festival.slug}),
+        {"username": "bob", "password": weak_password},
+    )
+
+    assert response.status_code == 200
+    assert not django_user_model.objects.filter(username="bob").exists()
+    assert "errorlist" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_volunteer_creation_rejects_password_similar_to_username(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    _login_organisateur(client, django_user_model, festival)
+
+    response = client.post(
+        reverse("checkin:volunteer_list", kwargs={"festival_slug": festival.slug}),
+        {"username": "benevole2026", "password": "benevole2026"},
+    )
+
+    assert response.status_code == 200
+    assert not django_user_model.objects.filter(username="benevole2026").exists()
+
+
+@pytest.mark.django_db
+def test_volunteer_creation_accepts_a_strong_password(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    _login_organisateur(client, django_user_model, festival)
+
+    response = client.post(
+        reverse("checkin:volunteer_list", kwargs={"festival_slug": festival.slug}),
+        {"username": "bob", "password": "Tignecourt-2026"},
+    )
+
+    assert response.status_code == 302
+    assert django_user_model.objects.get(username="bob").check_password("Tignecourt-2026")

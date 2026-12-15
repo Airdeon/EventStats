@@ -6,9 +6,11 @@ from checkin import views
 app_name = "checkin"
 
 urlpatterns = [
+    path("", views.home, name="home"),
     path("login/", auth_views.LoginView.as_view(template_name="registration/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("inscription/", views.signup, name="signup"),
+    path("mot-de-passe/", views.PasswordChangeFlow.as_view(), name="password_change"),
     path("festivals/", views.select_festival, name="select_festival"),
     path("festivals/creer/", views.festival_create, name="festival_create"),
     path("festivals/rejoindre/", views.festival_search, name="festival_search"),

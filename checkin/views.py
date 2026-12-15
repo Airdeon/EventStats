@@ -2,6 +2,8 @@ import json
 
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.views import PasswordChangeView
+from django.contrib.messages.views import SuccessMessageMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
@@ -19,6 +21,12 @@ from checkin.selectors import generate_unique_festival_slug, get_active_edition
 from checkin.stats import get_hourly_evolution, get_key_figures, get_ranking
 
 
+def home(request):
+    if request.user.is_authenticated:
+        return redirect("checkin:select_festival")
+    return render(request, "checkin/home.html")
+
+
 def signup(request):
     if request.user.is_authenticated:
         return redirect("checkin:select_festival")
@@ -33,6 +41,14 @@ def signup(request):
         form = UserCreationForm()
 
     return render(request, "checkin/signup.html", {"form": form})
+
+
+class PasswordChangeFlow(SuccessMessageMixin, PasswordChangeView):
+    template_name = "checkin/password_change.html"
+    success_message = "Mot de passe modifié."
+
+    def get_success_url(self):
+        return reverse("checkin:select_festival") + "?all=1"
 
 
 @login_required
