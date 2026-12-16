@@ -19,6 +19,7 @@ from django.views.decorators.http import require_POST
 from checkin.forms import (
     EditionForm,
     FestivalCreationForm,
+    ShortHelpPasswordChangeForm,
     SignupForm,
     VolunteerCreationForm,
     VolunteerPasswordForm,
@@ -67,6 +68,7 @@ def signup(request):
 
 class PasswordChangeFlow(SuccessMessageMixin, PasswordChangeView):
     template_name = "checkin/password_change.html"
+    form_class = ShortHelpPasswordChangeForm
     success_message = "Mot de passe modifié."
 
     def get_success_url(self):
@@ -76,7 +78,7 @@ class PasswordChangeFlow(SuccessMessageMixin, PasswordChangeView):
 @login_required
 def select_festival(request):
     memberships = Membership.objects.filter(user=request.user).select_related("festival")
-    # "all=1" lets in-app links (the "<- Mes festivals" back link) force the real list
+    # "all=1" lets in-app links (the "<- Événements" back link) force the real list
     # page even for a single-membership user, instead of bouncing straight back to their
     # only festival - the shortcut below is only for the plain post-login landing.
     if memberships.count() == 1 and request.GET.get("all") != "1":
@@ -105,7 +107,7 @@ def festival_create(request):
                 slug = generate_unique_festival_slug(nom)
                 festival = Festival.objects.create(nom=nom, slug=slug)
             Membership.objects.create(user=request.user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
-            messages.success(request, f"Festival « {festival.nom} » créé avec succès.")
+            messages.success(request, f"Événement « {festival.nom} » créé avec succès.")
             return redirect("checkin:stats", festival_slug=festival.slug)
     else:
         form = FestivalCreationForm()
@@ -358,7 +360,7 @@ def volunteer_set_password(request, festival_slug, membership_id):
     if not can_reset_password(membership):
         messages.error(
             request,
-            "Ce compte appartient aussi à d'autres festivals : seul son propriétaire peut changer son mot de passe.",
+            "Ce compte appartient aussi à d'autres événements : seul son propriétaire peut changer son mot de passe.",
         )
         return redirect(volunteer_list_url)
 
@@ -420,7 +422,7 @@ def membership_request_create(request, festival_slug):
     festival = get_object_or_404(Festival, slug=festival_slug)
 
     if Membership.objects.filter(user=request.user, festival=festival).exists():
-        messages.error(request, "Vous êtes déjà membre de ce festival.")
+        messages.error(request, "Vous êtes déjà membre de cet événement.")
     elif MembershipRequest.objects.filter(user=request.user, festival=festival).exists():
         messages.info(request, "Votre demande est déjà en attente.")
     else:

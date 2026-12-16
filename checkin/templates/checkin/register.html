@@ -2,14 +2,14 @@
 {% load static %}
 {% block title %}Enregistrement — {{ request.festival.nom }}{% endblock %}
 {% block back_link %}
-<a href="{% url 'checkin:select_festival' %}?all=1" class="nav-back">← Mes festivals</a>
+<a href="{% url 'checkin:select_festival' %}?all=1" class="nav-back">← Événements</a>
 {% endblock %}
 {% block content %}
 <header class="register-header">
     <h1>{{ request.festival.nom }}</h1>
     {% if edition %}
     <p class="register-edition">
-        {{ edition.nom }} · {{ edition.date_debut|date:"j M" }} – {{ edition.date_fin|date:"j M Y" }}
+        {{ edition.nom }} · {{ edition.date_debut|date:"j N" }} – {{ edition.date_fin|date:"j N Y" }}
         {% if request.membership.role == 'organisateur' %}
         · <a href="{% url 'checkin:stats' festival_slug=request.festival.slug %}">Statistiques →</a>
         {% endif %}
@@ -27,7 +27,7 @@
     <a href="{% url 'checkin:edition_list' festival_slug=request.festival.slug %}" class="action-button">Gérer les éditions</a>
 </div>
 {% else %}
-<p class="empty-hint">Prévenez un organisateur du festival.</p>
+<p class="empty-hint">Prévenez un organisateur de l'événement.</p>
 {% endif %}
 {% else %}
 <p id="counters" class="counters" aria-live="polite">

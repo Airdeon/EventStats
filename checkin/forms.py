@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -15,6 +15,14 @@ class SignupForm(UserCreationForm):
         self.fields["username"].help_text = "Lettres, chiffres et @ . + - _ uniquement."
         self.fields["password1"].help_text = "8 caractères minimum, pas uniquement des chiffres."
         self.fields["password2"].help_text = "Saisissez le même mot de passe pour confirmation."
+
+
+class ShortHelpPasswordChangeForm(PasswordChangeForm):
+    """Changement de mot de passe avec une aide courte à la place de la liste détaillée de Django."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].help_text = "8 caractères minimum, pas uniquement des chiffres."
 
 
 class EditionForm(forms.ModelForm):
@@ -42,7 +50,11 @@ class EditionForm(forms.ModelForm):
 
 
 class VolunteerCreationForm(forms.Form):
-    username = forms.CharField(max_length=150, label="Nom d'utilisateur")
+    username = forms.CharField(
+        max_length=150,
+        label="Nom d'utilisateur",
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    )
     password = forms.CharField(
         label="Mot de passe",
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),

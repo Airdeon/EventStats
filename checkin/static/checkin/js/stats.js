@@ -56,7 +56,7 @@
 
     const evolutionData = JSON.parse(document.getElementById("evolution-data").textContent);
 
-    // Les heures arrivent déjà en heure locale du festival (« 2026-12-14T10:00:00+01:00 ») :
+    // Les heures arrivent déjà en heure locale de l'événement (« 2026-12-14T10:00:00+01:00 ») :
     // on lit la date et l'heure dans la chaîne, sans passer par le fuseau du navigateur.
     function parseHour(iso) {
         const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})/.exec(iso);

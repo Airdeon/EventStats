@@ -244,7 +244,7 @@ def test_festival_search_shows_a_message_when_nothing_matches(client, django_use
 
     response = client.get(reverse("checkin:festival_search"), {"q": "inexistant"})
 
-    assert "Aucun festival ne correspond" in response.content.decode()
+    assert "Aucun événement ne correspond" in response.content.decode()
     assert "inexistant" in response.content.decode()
 
 
@@ -255,4 +255,4 @@ def test_festival_search_without_query_shows_no_empty_message(client, django_use
 
     response = client.get(reverse("checkin:festival_search"))
 
-    assert "Aucun festival ne correspond" not in response.content.decode()
+    assert "Aucun événement ne correspond" not in response.content.decode()

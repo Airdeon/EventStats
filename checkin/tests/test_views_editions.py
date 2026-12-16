@@ -282,3 +282,19 @@ def test_edition_update_page_prefills_dates_in_html5_format(client, django_user_
 
     assert 'value="2026-12-01"' in content
     assert 'value="2026-12-03"' in content
+
+
+@pytest.mark.django_db
+def test_edition_dates_use_lowercase_abbreviated_months(client, django_user_model):
+    festival = Festival.objects.create(nom="Festival A", slug="festival-a")
+    Edition.objects.create(
+        festival=festival, nom="Édition 2026", date_debut=datetime.date(2026, 12, 14), date_fin=datetime.date(2026, 12, 16)
+    )
+    user = django_user_model.objects.create_user(username="alice", password="pass12345")
+    Membership.objects.create(user=user, festival=festival, role=Membership.ROLE_ORGANISATEUR)
+    client.login(username="alice", password="pass12345")
+
+    html = client.get(reverse("checkin:edition_list", kwargs={"festival_slug": festival.slug})).content.decode()
+
+    assert "14 déc. 2026" in html
+    assert "Déc" not in html
